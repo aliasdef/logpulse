@@ -1,0 +1,26 @@
+[Unit]
+Description=Logpulse read-only Wazuh 4.x alert collector
+After=network-online.target wazuh-manager.service
+Wants=network-online.target
+
+[Service]
+Type=simple
+User=logpulse-wazuh
+Group=logpulse-wazuh
+EnvironmentFile=/etc/logpulse/wazuh.env
+Environment=LOGPULSE_MODE=wazuh
+Environment=LOGPULSE_SPOOL=/var/lib/logpulse-wazuh/spool.json
+ExecStart=/usr/bin/python3 /opt/logpulse/agent.py
+Restart=on-failure
+RestartSec=5
+StateDirectory=logpulse-wazuh
+StateDirectoryMode=0700
+NoNewPrivileges=true
+ProtectSystem=strict
+ProtectHome=true
+PrivateTmp=true
+PrivateDevices=true
+UMask=0077
+
+[Install]
+WantedBy=multi-user.target

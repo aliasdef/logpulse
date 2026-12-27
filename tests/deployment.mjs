@@ -1,0 +1,66 @@
+import assert from "node:assert/strict";
+import { execFileSync } from "node:child_process";
+import { mkdtemp, copyFile, readFile, stat, rm } from "node:fs/promises";
+import { tmpdir } from "node:os";
+import { resolve, join } from "node:path";
+import { createRequire } from "node:module";
+import { productionEnvironment } from "../scripts/runtime-config.mjs";
+
+const root = resolve(import.meta.dirname, "..");
+const require = createRequire(import.meta.url);
+const { load } = require("js-yaml");
+const password = "x".repeat(24) + "@:/?#%";
+const dashboardPassword = "d".repeat(20);
+const environment = productionEnvironment({ DB_HOST: "db", DB_USER: "logpulse", DB_NAME: "logpulse", DB_PASSWORD: password, DASHBOARD_PASSWORD: dashboardPassword, APP_HOST: "0.0.0.0" });
+const parsed = new URL(environment.DATABASE_URL);
+assert.equal(decodeURIComponent(parsed.password), password);
+assert.equal(parsed.hostname, "db");
+assert.equal(parsed.pathname, "/logpulse");
+assert.equal(environment.NODE_ENV, "production");
+assert.equal(environment.PORT, "3000");
+assert.equal(productionEnvironment({ DATABASE_URL: environment.DATABASE_URL, DASHBOARD_PASSWORD: dashboardPassword }).APP_HOST, "127.0.0.1");
+assert.throws(() => productionEnvironment({ ...environment, DASHBOARD_PASSWORD: "short" }), /DASHBOARD_PASSWORD/);
+assert.throws(() => productionEnvironment({ ...environment, PORT: "not-a-port" }), /PORT/);
+assert.throws(() => productionEnvironment({ ...environment, DATABASE_URL: "https://example.com/database" }), /PostgreSQL/);
+assert.throws(() => productionEnvironment({ ...environment, DATABASE_URL: undefined, DB_PASSWORD: "REPLACE_WITH_A_RANDOM_PASSWORD" }), /DB_PASSWORD/);
+assert.throws(() => productionEnvironment({ ...environment, DASHBOARD_USER: "user:invalid" }), /DASHBOARD_USER/);
+assert.throws(() => productionEnvironment({ ...environment, DATABASE_URL: undefined, DB_PASSWORD: password, DB_HOST: "db/path" }), /DB_HOST/);
+const output = execFileSync(process.execPath, ["scripts/start-production.mjs", "--check"], { cwd: root, env: { ...process.env, ...environment, LOGPULSE_TEST_MODE: "", LOGPULSE_TEST_INSTANCE: "" }, encoding: "utf8" });
+assert.match(output, /корректна/);
+assert.equal(output.includes(password), false);
+assert.equal(output.includes(dashboardPassword), false);
+console.log("PASS: runtime configuration, password validation, URL encoding and secret-free config check");
+
+const compose = load(await readFile(join(root, "compose.yaml"), "utf8"));
+assert.equal(compose.name, "logpulse");
+assert.equal(compose.services.db.ports, undefined);
+assert.equal(compose.services.app.ports[0], "127.0.0.1:${APP_PORT:-3000}:3000");
+assert.equal(compose.services.app.depends_on.db.condition, "service_healthy");
+assert.equal(compose.services.app.environment.APP_HOST, "0.0.0.0");
+assert.deepEqual(compose.services.caddy.profiles, ["https"]);
+assert.ok(compose.services.db.volumes.includes("postgres_data:/var/lib/postgresql/data"));
+assert.ok(compose.services.app.healthcheck.test.includes("node"));
+const dockerfile = await readFile(join(root, "Dockerfile"), "utf8");
+assert.match(dockerfile, /USER node/);
+assert.match(dockerfile, /scripts\/start-production\.mjs/);
+assert.match(await readFile(join(root, ".dockerignore"), "utf8"), /\.env\.\*/);
+assert.ok((await readFile(join(root, "drizzle/meta/_journal.json"), "utf8")).includes("initial"));
+console.log("PASS: Compose YAML, private database, healthcheck dependencies, persistent volumes and migration files");
+
+const directory = await mkdtemp(join(tmpdir(), "logpulse-setup-"));
+try {
+  await copyFile(join(root, "start.sh"), join(directory, "start.sh"));
+  const firstOutput = execFileSync("bash", ["start.sh", "--configure"], { cwd: directory, encoding: "utf8" });
+  const filename = join(directory, ".env.selfhost");
+  const contents = await readFile(filename, "utf8");
+  const mode = (await stat(filename)).mode & 0o777;
+  assert.equal(mode, 0o600);
+  assert.match(contents, /^POSTGRES_PASSWORD=[a-f0-9]{64}$/m);
+  assert.match(contents, /^DASHBOARD_PASSWORD=[a-f0-9]{32}$/m);
+  const generatedPassword = contents.match(/^DASHBOARD_PASSWORD=(.+)$/m)[1];
+  assert.equal(firstOutput.includes(generatedPassword), false);
+  execFileSync("bash", ["start.sh", "--configure"], { cwd: directory, encoding: "utf8" });
+  assert.equal(await readFile(filename, "utf8"), contents);
+  console.log("PASS: first-run random credentials, 0600 permissions, no secret output and repeat-run preservation");
+} finally { await rm(directory, { recursive: true, force: true }); }
+console.log("ALL DEPLOYMENT CONFIGURATION TESTS PASSED");

@@ -1,0 +1,26 @@
+[Unit]
+Description=Logpulse log collection agent
+After=network-online.target
+Wants=network-online.target
+
+[Service]
+Type=simple
+User=logpulse
+Group=adm
+EnvironmentFile=/etc/logpulse/agent.env
+Environment=LOGPULSE_MODE=logs
+Environment=LOGPULSE_SPOOL=/var/lib/logpulse/spool.json
+ExecStart=/usr/bin/python3 /opt/logpulse/agent.py
+Restart=on-failure
+RestartSec=5
+StateDirectory=logpulse
+StateDirectoryMode=0700
+NoNewPrivileges=true
+ProtectSystem=strict
+ProtectHome=true
+PrivateTmp=true
+PrivateDevices=true
+UMask=0077
+
+[Install]
+WantedBy=multi-user.target
