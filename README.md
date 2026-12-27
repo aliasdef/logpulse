@@ -4,7 +4,7 @@
 
 **Русский** · [English](README.en.md)
 
-**Логи ваших VPS в одной панели, а важные события — сразу в Telegram.**
+**Логи ваших VPS в одной панели, а важные события - сразу в Telegram.**
 
 Self-hosted · Next.js · PostgreSQL · Python-агент · Wazuh 4.x · MIT
 
@@ -167,4 +167,5 @@ node scripts/test-suite.mjs
 
 ## Лицензия
 
-[MIT](LICENSE). Шрифт Inter распространяется по [SIL OFL 1.1](public/fonts/OFL.txt), подробнее в [THIRD_PARTY_NOTICES.md](THIRD_PARTY_NOTICES.md). Wazuh — сторонний продукт; Logpulse не является его официальным компонентом.
+[MIT](LICENSE). Шрифт Inter распространяется по [SIL OFL 1.1](public/fonts/OFL.txt), подробнее в [THIRD_PARTY_NOTICES.md](THIRD_PARTY_NOTICES.md). 
+Wazuh - сторонний продукт; Logpulse не является его официальным компонентом.
