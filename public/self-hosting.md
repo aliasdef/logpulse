@@ -4,8 +4,8 @@
 
 У проекта две части:
 
-1. **Панель + PostgreSQL** — принимает логи, хранит их и отправляет Telegram-алерты.
-2. **Python-агент** — работает на наблюдаемом VPS и отправляет новые строки журналов в панель.
+1. **Панель + PostgreSQL** - принимает логи, хранит их и отправляет Telegram-алерты.
+2. **Python-агент** - работает на наблюдаемом VPS и отправляет новые строки журналов в панель.
 
 Один `agent.py` без работающей панели не отправляет сообщения в Telegram. Панель и агент можно запустить на одном VPS.
 
@@ -16,7 +16,7 @@
 ### 1. Установите Docker
 
 - На VPS Linux: [Docker Engine](https://docs.docker.com/engine/install/) и [Compose plugin](https://docs.docker.com/compose/install/linux/).
-- На Windows/macOS: [Docker Desktop](https://docs.docker.com/desktop/). Для `start.sh` используйте Bash: на Windows — WSL или Git Bash с доступным Docker CLI.
+- На Windows/macOS: [Docker Desktop](https://docs.docker.com/desktop/). Для `start.sh` используйте Bash: на Windows - WSL или Git Bash с доступным Docker CLI.
 - Скрипту также нужен `openssl`, обычно уже установленный на Linux/macOS. На Ubuntu его можно установить через `sudo apt install openssl`.
 
 Проверьте, что работают `docker version` и `docker compose version`. Для автоматического ожидания готовности используется современный Compose v2 с поддержкой `up --wait`.
@@ -54,7 +54,7 @@ ssh -N -L 3000:127.0.0.1:3000 your-user@YOUR_VPS_IP
 
 Не закрывайте этот терминал, пока пользуетесь панелью. В браузере своего компьютера откройте http://localhost:3000. Если локальный порт 3000 занят, замените первое `3000` в команде, например на `3001`, и откройте http://localhost:3001.
 
-Для агента **на том же VPS**, где работает Docker, адрес панели — `http://127.0.0.1:3000`. Это разрешённое локальное HTTP-соединение. Для агента на другом VPS настройте публичный HTTPS по следующему разделу.
+Для агента **на том же VPS**, где работает Docker, адрес панели - `http://127.0.0.1:3000`. Это разрешённое локальное HTTP-соединение. Для агента на другом VPS настройте публичный HTTPS по следующему разделу.
 
 ### 4. Публичный доступ через домен и HTTPS
 
@@ -159,11 +159,11 @@ bash start.sh
 - **Сервер онлайн, но логов нет:** heartbeat может поступать даже без доступных файлов. Проверьте `LOGPULSE_FILES`, права чтения, наличие новых строк и журнал службы агента.
 - **После отправки формы ошибка доступа:** при production-запуске панель защищена HTTP Basic. Введите логин и пароль из `.env.selfhost`; не используйте пароль PostgreSQL вместо пароля панели.
 
-## Запуск без Docker — для тех, кто уже администрирует Node.js/PostgreSQL
+## Запуск без Docker - для тех, кто уже администрирует Node.js/PostgreSQL
 
 Нужны Node.js 22, npm и PostgreSQL 16+. Создайте отдельную **новую пустую** базу и пользователя с длинным уникальным паролем.
 
-1. Скопируйте `.env.example` в `.env` и заполните `DATABASE_URL`, `DASHBOARD_PASSWORD` и настройки Telegram. Минимальная длина пароля БД — 16 символов, панели — 12. Спецсимволы пароля в `DATABASE_URL` должны быть URL-кодированы.
+1. Скопируйте `.env.example` в `.env` и заполните `DATABASE_URL`, `DASHBOARD_PASSWORD` и настройки Telegram. Минимальная длина пароля БД - 16 символов, панели - 12. Спецсимволы пароля в `DATABASE_URL` должны быть URL-кодированы.
 2. Установите зависимости и соберите проект:
 
 ```bash
@@ -266,7 +266,7 @@ export LOGPULSE_SPOOL=/var/lib/logpulse-manual/spool.json
 sudo -E python3 /opt/logpulse/agent.py
 ```
 
-`sudo -E` выполняй только из доверенной оболочки: он сохраняет не только переменные агента. Более узкий вариант — `sudo --preserve-env=LOGPULSE_URL,LOGPULSE_TOKEN,LOGPULSE_MODE,LOGPULSE_FILES,LOGPULSE_SPOOL,LOGPULSE_FROM_START python3 /opt/logpulse/agent.py`.
+`sudo -E` выполняй только из доверенной оболочки: он сохраняет не только переменные агента. Более узкий вариант - `sudo --preserve-env=LOGPULSE_URL,LOGPULSE_TOKEN,LOGPULSE_MODE,LOGPULSE_FILES,LOGPULSE_SPOOL,LOGPULSE_FROM_START python3 /opt/logpulse/agent.py`.
 
 Не запускай ручной агент параллельно службе с той же очередью. Не используй путь spool другого владельца или общий writable-каталог вроде `/tmp/spool.json`. Токен не передаётся аргументом CLI и не печатается агентом.
 
