@@ -48,7 +48,7 @@ flowchart LR
 Нужны Docker Engine и Compose v2.
 
 ```bash
-git clone <URL этого репозитория> logpulse
+git clone https://github.com/aliasdef/logpulse.git
 cd logpulse
 bash start.sh
 ```
